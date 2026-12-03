@@ -4,7 +4,7 @@
 
 ## 範圍
 
-- 擴充功能**只在 BrickLink 零件頁**出現（`catalogitem.page?P=…`、`catalogItem.asp?P=…`），由 manifest 的 matches 限制。分類清單頁（catalogList.asp）等其他頁面不顯示任何東西（2026-11-27 使用者決定：清單頁上不好用）。
+- 擴充功能**只在 BrickLink 零件頁**出現（`catalogitem.page?P=…`、`catalogItem.asp?P=…`，以及舊版價格指南 `catalogPG.asp?P=…&colorID=…`，顏色取自 colorID），由 manifest 的 matches 限制。分類清單頁（catalogList.asp）等其他頁面不顯示任何東西（2026-11-27 使用者決定：清單頁上不好用）。
 
 ## 面板的重點：哪個網站、多少錢
 

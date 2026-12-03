@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_name__",
   "short_name": "BL PAB",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "description": "__MSG_description__",
   "permissions": [
     "storage",
@@ -21,7 +21,8 @@
     {
       "matches": [
         "https://www.bricklink.com/v2/catalog/catalogitem.page*",
-        "https://www.bricklink.com/catalogItem.asp*"
+        "https://www.bricklink.com/catalogItem.asp*",
+        "https://www.bricklink.com/catalogPG.asp*"
       ],
       "js": [
         "src/i18n.js",

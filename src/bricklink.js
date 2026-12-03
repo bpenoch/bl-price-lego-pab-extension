@@ -10,8 +10,9 @@
   const errText = (e) => e === 'tab_closed' ? t('errTabClosed') : e === 'timeout' ? t('errTimeout') : e;
 
   // ---------- 頁面判斷 ----------
+  const isPGPage = () => /\/catalogPG\.asp$/i.test(location.pathname);
   function itemPageInfo() {
-    if (!/\/(v2\/catalog\/catalogitem\.page|catalogItem\.asp)$/i.test(location.pathname)) return null;
+    if (!/\/(v2\/catalog\/catalogitem\.page|catalogItem\.asp|catalogPG\.asp)$/i.test(location.pathname)) return null;
     const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ''));
     const no = q.get('P');
     if (!no) return null;
@@ -140,7 +141,9 @@
   }
   async function readPG(no, color, bust) {
     const r = await fetch(`/catalogPG.asp?P=${encodeURIComponent(no)}&colorID=${color}${bust ? '&_=' + Date.now() : ''}`, { credentials: 'include', cache: 'no-store' });
-    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    return parsePG(new DOMParser().parseFromString(await r.text(), 'text/html'));
+  }
+  function parsePG(doc) {
     const leaves = [...doc.querySelectorAll('td')].filter((td) => /Qty Avg Price:/.test(td.textContent) &&
       ![...td.querySelectorAll('td')].some((x) => /Qty Avg Price:/.test(x.textContent) && x.querySelector('td')));
     const boxes = {};
@@ -167,7 +170,10 @@
       const store = (await blpabApi.storage.local.get('pgStore')).pgStore || {};
       const hit = store[key];
       if (hit && Date.now() - hit.ts < PG_TTL) return hit.b;   // BrickLink 價格快取 6 小時，切換顏色不用重抓
-      let b = await readPG(no, color, false);
+      const info = itemPageInfo();
+      let b = isPGPage() && info && info.no === no && info.color === color ? parsePG(document) : null;
+      const r0 = b && (b.stockNew || b.soldNew);
+      if (!r0 || r0.cur !== 'US') b = await readPG(no, color, false);
       const ref = b.stockNew || b.soldNew;
       // 第一次讀到非 USD（BrickLink 剛載入時偶爾用帳號所在地幣別）→ 稍等再讀一次
       if (ref && ref.cur !== 'US') { await new Promise((r) => setTimeout(r, 2500)); b = await readPG(no, color, true); }
@@ -374,6 +380,20 @@
     await blpabApi.storage.local.set({ settings: s });
   }
 
+  // 價格指南頁（catalogPG.asp）上沒有 Alternate Item No：經背景程式讀一次零件頁，查到就記住（[] 代表查過、沒有）
+  const altAsked = new Set();
+  async function lookupAlternates(no) {
+    altAsked.add(no);
+    for (const url of [`https://www.bricklink.com/v2/catalog/catalogitem.page?P=${encodeURIComponent(no)}`, `https://www.bricklink.com/catalogItem.asp?P=${encodeURIComponent(no)}`]) {
+      const r = await blpabApi.runtime.sendMessage({ type: 'fetchText', url }).catch(() => null);
+      if (!r || r.error || !r.text) continue;
+      const text = r.text.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+      const m = /Alternate Item No\.?:\s*([A-Za-z0-9][\w.\-]*(?:\s*,\s*[A-Za-z0-9][\w.\-]*)*)/.exec(text);
+      if (m) { await BLPAB.rememberAlternates(no, m[1].split(/\s*,\s*/).filter(Boolean)); return; }
+      if (/Item No\.?:/.test(text)) { BLPAB.altNos[no] = []; return; }   // 讀到頁面，只是沒有 Alternate
+    }
+  }
+
   // 零件頁上的「Alternate Item No: 92538, …」：LEGO 常用的是這個編號
   function readAlternates() {
     const m = /Alternate Item No\.?:\s*([A-Za-z0-9][\w.\-]*(?:\s*,\s*[A-Za-z0-9][\w.\-]*)*)/.exec(document.body.innerText || '');
@@ -385,6 +405,7 @@
     if (!info) { if (panel) panel.remove(); panel = null; return; }
     if (!panel) setupPanel();
     const alts = readAlternates();
+    if (!alts.length && isPGPage() && BLPAB.altNos[info.no] === undefined && !altAsked.has(info.no)) lookupAlternates(info.no);
     if (alts.length && (BLPAB.altNos[info.no] || []).join(',') !== alts.join(',')) { BLPAB.rememberAlternates(info.no, alts); BLPAB.altNos[info.no] = alts; }
     const res = BLPAB.lookup(info.no);
     const sites = BLPAB.sites();
