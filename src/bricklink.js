@@ -109,8 +109,9 @@
     const head = `<tr><th>${t('colourHeader')}</th><th>${t('priceHeader')}</th></tr>`;
     const body = rows.map((r) => {
       const eids = [...new Set(sites.flatMap((s) => (r.per[s] || []).map((e) => e.eid)))];
+      const dsgs = [...new Set(sites.flatMap((s) => (r.per[s] || []).map((e) => e.design)))].filter((x) => (res.extra || []).includes(x));   // 只標「補進來」的顏色
       return `<tr class="${r.sel ? 'blpab-sel' : ''}${anyAv(r) ? '' : ' blpab-row-oos'}">
-        <td class="blpab-color"><div class="blpab-cw">${swatch(r.lego)}<span><b>${esc(r.bl ? r.bl.name : r.colorName)}</b><small>${blLabel(r.bl, r.lego, r.colorName)}</small><small>LEGO ${r.lego} ${esc(r.colorName)}${BLPAB_GDS[r.lego] ? ` · GDS ${BLPAB_GDS[r.lego][0]} ${esc(BLPAB_GDS[r.lego][1])}` : ''} · ${t('elementLabel')} ${eids.join(', ')}</small></span></div></td>
+        <td class="blpab-color"><div class="blpab-cw">${swatch(r.lego)}<span><b>${esc(r.bl ? r.bl.name : r.colorName)}</b><small>${blLabel(r.bl, r.lego, r.colorName)}</small><small>LEGO ${r.lego} ${esc(r.colorName)}${BLPAB_GDS[r.lego] ? ` · GDS ${BLPAB_GDS[r.lego][0]} ${esc(BLPAB_GDS[r.lego][1])}` : ''}${dsgs.length ? ` · ${esc(t('fromDesign', { via: dsgs.join(', ') }))}` : ''} · ${t('elementLabel')} ${eids.join(', ')}</small></span></div></td>
         ${priceCell(r)}</tr>`;
     }).join('');
     return { html: `<table class="blpab-table"><thead>${head}</thead><tbody>${body}</tbody></table>`, rows };
@@ -419,9 +420,10 @@
       headExtra = t('headNone'); minExtra = t('chipNone');
     } else {
       const tb = colorTable(res, info.color);
-      const via = !res.via.length ? '' : res.viaGuess
+      const extraNote = res.extra && res.extra.length ? `<div class="blpab-info">${t('viaExtra', { no: esc(info.no), via: esc(res.extra.join(', ')) })}</div>` : '';
+      const via = extraNote + (!res.via.length ? '' : res.viaGuess
         ? `<div class="blpab-via">${t('viaWarn', { no: esc(info.no), via: esc(res.via.join(', ')) })}</div>`
-        : `<div class="blpab-info">${t('viaInfo', { no: esc(info.no), via: esc(res.via.join(', ')) })}</div>`;
+        : `<div class="blpab-info">${t('viaInfo', { no: esc(info.no), via: esc(res.via.join(', ')) })}</div>`);
       if (expandedFor !== info.no) { expanded = false; expandedFor = info.no; }   // 每個零件頁都先收起顏色表
       const avRows = tb.rows.filter((r) => sites.some((s) => (r.per[s] || []).some((e) => e.available)));
       let selBox = '', others = tb.rows.length;

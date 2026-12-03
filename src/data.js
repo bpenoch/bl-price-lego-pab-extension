@@ -79,27 +79,43 @@ const BLPAB = {
     const out = {};
     const sites = this.sites();
     for (const s of sites) out[s] = this.data[s] ? [] : null;
-    out.via = []; out.viaGuess = false; out.no = String(blNo);
-    for (const tier of this.designTiers(blNo)) {
+    out.via = []; out.viaGuess = false; out.no = String(blNo); out.extra = [];
+    // 把某些 Design ID 的元件加進結果；keep(ck, name) 決定要不要收這個顏色
+    const collect = (ids, keep) => {
       let found = false;
       for (const site of sites) {
         const d = this.data[site];
         if (!d) continue;
         const seen = new Set(out[site].map((e) => e.eid));
-        for (const dsg of tier.ids) {
+        for (const dsg of ids) {
           const g = d.d[dsg];
           if (!g) continue;
-          found = true;
-          if (dsg !== String(blNo) && !out.via.includes(dsg)) out.via.push(dsg);
           for (const [eid, ck, cents, av, ch, mq, nm] of g.e) {
-            if (seen.has(eid)) continue; seen.add(eid);
+            if (seen.has(eid)) continue;
             const col = d.colors[ck] || ['', ''];
+            if (keep && !keep(ck, col[0])) continue;
+            seen.add(eid); found = true;
+            if (dsg !== String(blNo) && !out.via.includes(dsg)) out.via.push(dsg);
             out[site].push({ eid, site, design: dsg, lego: ck, colorName: col[0], family: col[1], price: cents == null ? null : cents / 100,
               available: !!av, channel: ch, maxQty: mq, name: nm || g.n, bl: this.blFor(ck, col[0]), currency: d.currency });
           }
         }
       }
-      if (found) { out.viaGuess = tier.kind === 'guess'; break; }
+      return found;
+    };
+    const tiers = this.designTiers(blNo);
+    for (let i = 0; i < tiers.length; i++) {
+      if (!collect(tiers[i].ids)) continue;
+      out.viaGuess = tiers[i].kind === 'guess';
+      // BrickLink 編號本身找得到時，再用 Alternate Item No／內建對照「補」本身沒有的顏色
+      // 例：87544 在 lego.com 有 9 色，但 Trans-Clear 掛在 35340 底下。印刷件（Ink）不補，避免混進印刷版。
+      if (i === 0 && tiers[1] && tiers[1].kind === 'known') {
+        const have = new Set(sites.flatMap((s) => (out[s] || []).map((e) => e.lego)));
+        out.via = [];
+        if (collect(tiers[1].ids, (ck, name) => !have.has(ck) && !/\bink\b/i.test(name))) out.extra = out.via.slice();
+        out.via = [];
+      }
+      break;
     }
     return out;
   },

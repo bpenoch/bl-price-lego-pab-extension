@@ -17,6 +17,7 @@
 ## 其他已確認的做法
 
 - 找 LEGO 零件的順序：BrickLink 編號本身 → Alternate Item No／內建對照 → 去掉字尾推測。
+- BrickLink 編號本身在 lego.com 找得到時，仍要用 Alternate Item No／內建對照「補」本身沒有的顏色（例：87544 的 Trans-Clear 在 lego.com 掛在 35340）；只補缺的顏色、不補印刷件（顏色名含 Ink），補進來的顏色在顏色表標「LEGO 編號 …」，面板上方加藍色提示。
 - 顏色名稱以 BrickLink 名稱為主，LEGO 色名放小字。
 - 介面有中文與英文（`src/i18n.js`），新增文字兩種語言都要加。中文版不要留英文術語：Bestseller→熱銷、Standard→一般、New→全新、Element→LEGO 件號、US/NL→美／荷（顏色名稱保留英文官方名）。
 - 顏色另外顯示 GDS（Gobricks）色號與中文名，資料在 `src/colors.js` 的 `BLPAB_GDS`（來源：使用者提供的 20240311_GDS_STD_color_list_total.xlsx）。
